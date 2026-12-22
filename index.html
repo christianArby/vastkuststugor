@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Västkuststugor – hyr stuga i Bohuslän</title>
+<meta name="description" content="Karta över stugor, hus och lägenheter att hyra veckovis i Bohuslän, samlade från flera uthyrningssajter. Filtrera på pris, bäddar, typ och ledig sommarvecka.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1a20);--ink:light-dark(#14232b,#e8eef1);--mut:light-dark(#5b6b73,#9aabb3);--line:light-dark(#e2e7ea,#24343c);--card:light-dark(#fff,#15232b);--soft:light-dark(#f2f5f6,#1a2a33);--red:#b8312a;--red2:#8f221d;--sea:#a9d6ee;--free:#1f7a52}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--bg);z-index:5}
+h1{font-size:22px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
+h1 b{color:var(--red)}
+#count{color:var(--mut);font-size:14px}
+.f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-inline-start:auto}
+select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 14px;cursor:pointer}
+select:focus-visible,button:focus-visible,.c:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{flex:1;display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);min-height:0}
+#list{overflow-y:auto;padding:12px;display:grid;gap:12px;align-content:start;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+#map{background:var(--sea);min-height:0}
+.c{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;transition:box-shadow .15s}
+.c:hover,.c.on{box-shadow:0 0 0 2px var(--red)}
+.c .ph{aspect-ratio:4/3;background:var(--soft) center/cover no-repeat;position:relative}
+.c .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.c .ph{overflow:hidden}
+.c .n{z-index:1;position:absolute;right:8px;bottom:8px;background:#000a;color:#fff;font-size:13px;border-radius:6px;padding:1px 7px}
+.c .b{padding:10px 12px 12px}
+.pr{font-weight:800;font-size:19px}
+.pr small{font-weight:400;color:var(--mut);font-size:13px}
+.c .t{font-weight:600;line-height:1.25;margin:2px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.c .m,.loc{color:var(--mut);font-size:14px}
+.wk{display:flex;gap:3px;margin-top:8px}
+.wk i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.wk i.fr{background:var(--free)}
+.pin{background:var(--red);color:#fff;font:800 13px/1 Figtree,system-ui,sans-serif;padding:6px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 4px #0006;border:2px solid #fff;transform:translate(-50%,-50%);position:absolute;left:0;top:0}
+.pin.np{background:#5b6b73}
+.pin.on{background:#14232b;z-index:1000;transform:translate(-50%,-50%) scale(1.15)}
+.leaflet-div-icon{background:none;border:0}
+.hb{position:absolute;top:6px;right:6px;z-index:2;width:44px;padding:0;border:0;background:#fffd;color:#14232b;font-size:22px;line-height:1}
+.hb.on{color:var(--red)}
+.gw .hb{top:12px;left:12px;right:auto;transform:none}
+#fo[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.pin.fv::before{content:'♥ '}
+#map.lo .pin.fv{width:16px;height:16px;border:3px solid #14232b}
+.leaflet-bar a,.leaflet-touch .leaflet-bar a{width:44px;height:44px;line-height:44px;font-size:24px;color:#14232b;background:#fff}
+.pin.ap{border-style:dashed}
+#map.lo .pin{font-size:0;padding:0;width:12px;height:12px;border:1.5px solid #fff}#map.lo .pin.ap{opacity:.7}
+#map.lo .pin.on{width:18px;height:18px}
+.cl small{display:block;font-weight:600;font-size:11px;color:#5b6b73}
+#d{position:fixed;inset:0;z-index:2000;display:none;background:#0008;padding:16px;overflow:auto}
+#d.open{display:block}
+#d article{max-width:900px;margin:0 auto;background:var(--bg);border-radius:16px;overflow:hidden}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#000}
+.gal div{flex:0 0 100%;aspect-ratio:4/3;max-height:62vh;scroll-snap-align:start}
+.gal img{display:block;width:100%;height:100%;object-fit:contain}
+.gw{position:relative}
+.gw button{position:absolute;top:50%;transform:translateY(-50%);background:#fffd;border:0;width:44px;padding:0;font-size:22px}
+.gw button{color:#14232b}
+.gw .pv{left:10px}.gw .nx{right:10px}
+.gw .x{top:12px;right:12px;transform:none}
+.dc{padding:18px 22px 26px}
+.dc h2{font-size:30px;line-height:1.1;margin:4px 0 6px}
+.big{font-size:34px;font-weight:800;color:var(--red)}
+.facts{display:flex;flex-wrap:wrap;gap:8px 28px;margin:14px 0;padding:12px 0;border-block:1px solid var(--line)}
+.facts div{font-size:14px;color:var(--mut)}.facts b{display:block;font-size:18px;color:var(--ink)}
+.weeks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:8px 0 4px}
+.weeks span{text-align:center;font-size:13px;padding:8px 0;border-radius:6px;background:var(--soft);color:var(--mut)}
+.weeks span.fr{background:var(--free);color:#fff;font-weight:600}
+.desc{white-space:pre-line;max-width:68ch}
+.lnk{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--red);color:#fff;font-weight:600;text-decoration:none;margin-top:12px}
+#tog{display:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);pointer-events:none}
+.note{font-size:13px;color:var(--mut)}
+@media(max-width:900px){
+ main{grid-template-columns:minmax(0,1fr);position:relative}
+ #list,#map{grid-area:1/1}
+ body.m #list{visibility:hidden}
+ body:not(.m) #map{visibility:hidden}
+ #tog{display:block;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:1500;background:var(--ink);color:var(--bg);border:0;padding:0 22px;font-weight:600;box-shadow:0 2px 10px #0005}
+ .f{margin-inline-start:0}
+ #d{padding:0}#d article{border-radius:0;min-height:100%}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Västkust<b>stugor</b></h1><span id="count">Laddar annonser…</span>
+ <div class="f">
+  <select id="fp" aria-label="Maxpris i högsäsong"><option value="">Alla priser</option><option value="6000">Max 6 000 kr</option><option value="8000">Max 8 000 kr</option><option value="10000">Max 10 000 kr</option><option value="12000">Max 12 000 kr</option><option value="15000">Max 15 000 kr</option><option value="20000">Max 20 000 kr</option><option value="30000">Max 30 000 kr</option></select>
+  <select id="fb" aria-label="Minst antal bäddar"><option value="">Alla bäddar</option><option value="2">2+ bäddar</option><option value="4">4+ bäddar</option><option value="6">6+ bäddar</option><option value="8">8+ bäddar</option><option value="10">10+ bäddar</option></select>
+  <select id="ft" aria-label="Typ av boende"><option value="">Alla typer</option><option value="-Lägenhet">Inga lägenheter</option><option value="-Lägenhet,Rum">Inga lägenheter eller rum</option><option value="Stuga">Bara stugor</option><option value="Hus">Bara hus</option><option value="Fritidshus">Bara fritidshus</option><option value="Lägenhet">Bara lägenheter</option><option value="Rum">Bara rum</option><option value="Gård,Torp">Bara gårdar och torp</option></select>
+  <select id="fw" aria-label="Ledig sommarvecka 2027"><option value="">Alla veckor</option></select>
+  <button id="fo" aria-pressed="false" title="Visa bara dina sparade">♡ Sparade</button>
+  <select id="fs" aria-label="Sortering"><option value="pa">Billigast först</option><option value="pd">Dyrast först</option><option value="bd">Flest bäddar</option></select>
+ </div>
+</header>
+<main>
+ <div id="list" aria-label="Boenden"></div>
+ <div id="map" style="position:relative"><div id="load">Laddar karta…</div></div>
+</main>
+<button id="tog">Visa karta</button>
+<div id="d" role="dialog" aria-modal="true" aria-label="Detaljer om boendet"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"></script>
+<script src="https://unpkg.com/protomaps-leaflet@5.1.0/dist/protomaps-leaflet.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kr=n=>n==null?'–':n.toLocaleString('sv-SE').replace(/\u00a0/g,' ');
+const WEEKS=[26,27,28,29,30,31,32,33];
+const isFree=v=>typeof v==='string'&&v.startsWith('free');
+for(const w of WEEKS)$('fw').insertAdjacentHTML('beforeend',`<option value="${w}">Ledig vecka ${w}</option>`);
+
+// basemap: a Protomaps extract of Bohuslän served beside the page (HTTP range requests)
+// chart-style colours, same in light and dark theme: yellow land, blue sea
+const LAND='#f7e6a3',LAND2='#f1dd92',SEA='#a9d6ee',CAS='#d9c27a',ROAD='#fffaf0',HALO='#fbf1c8';
+const CHART={background:SEA,earth:LAND,park_a:LAND2,park_b:LAND2,hospital:LAND,industrial:LAND2,school:LAND,wood_a:LAND2,wood_b:LAND2,pedestrian:LAND,scrub_a:LAND2,scrub_b:LAND2,glacier:LAND,sand:LAND,beach:LAND,aerodrome:LAND2,runway:ROAD,water:SEA,zoo:LAND2,military:LAND2,
+ tunnel_other_casing:CAS,tunnel_minor_casing:CAS,tunnel_link_casing:CAS,tunnel_major_casing:CAS,tunnel_highway_casing:CAS,tunnel_other:LAND2,tunnel_minor:LAND2,tunnel_link:LAND2,tunnel_major:LAND2,tunnel_highway:LAND2,pier:CAS,buildings:'#dcc47c',
+ minor_service_casing:CAS,minor_casing:CAS,link_casing:CAS,major_casing_late:CAS,highway_casing_late:CAS,other:ROAD,minor_service:ROAD,minor_a:ROAD,minor_b:ROAD,link:ROAD,major_casing_early:CAS,major:'#ffffff',highway_casing_early:CAS,highway:'#ffffff',railway:'#a8975a',boundaries:'#b3a060',
+ bridges_other_casing:CAS,bridges_minor_casing:CAS,bridges_link_casing:CAS,bridges_major_casing:CAS,bridges_highway_casing:CAS,bridges_other:ROAD,bridges_minor:ROAD,bridges_link:ROAD,bridges_major:'#ffffff',bridges_highway:'#ffffff',
+ roads_label_minor:'#6b5f3a',roads_label_minor_halo:HALO,roads_label_major:'#6b5f3a',roads_label_major_halo:HALO,ocean_label:'#2f5f8f',subplace_label:'#5a5030',subplace_label_halo:HALO,city_label:'#2b2614',city_label_halo:HALO,state_label:'#8a7a45',state_label_halo:HALO,country_label:'#8a7a45',address_label:'#6b5f3a',address_label_halo:HALO,
+ pois:{blue:'#1A8CBD',green:'#20834D',lapis:'#315BCF',pink:'#EF56BA',red:'#F2567A',slategray:'#6A5B8F',tangerine:'#CB6704',turquoise:'#00C3D4'},
+ landcover:{grassland:LAND,barren:LAND,urban_area:LAND2,farmland:LAND,glacier:LAND,scrub:LAND2,forest:LAND2}};
+// zoom: a short scroll or pinch moves a long way, half-level steps, large +/- buttons
+const map=L.map('map',{zoomControl:true,zoomSnap:0.5,zoomDelta:1,wheelPxPerZoomLevel:30,wheelDebounceTime:15,bounceAtZoomLimits:false,minZoom:8,maxZoom:16,maxBounds:[[57.45,10.5],[59.3,12.7]]}).setView([58.35,11.45],9);
+let base,allPts=[];
+const setBase=()=>{if(base)map.removeLayer(base);
+ base=protomapsL.leafletLayer({url:'bohuslan.pmtiles',paintRules:protomapsL.paintRules(CHART),labelRules:protomapsL.labelRules(CHART,'sv'),backgroundColor:SEA,maxDataZoom:12});base.addTo(map);base.bringToBack()};
+try{setBase()}catch(e){$('load').textContent='Kartbakgrunden kunde inte laddas'}
+const Home=L.Control.extend({options:{position:'topleft'},onAdd(){const d=L.DomUtil.create('div','leaflet-bar'),a=L.DomUtil.create('a','',d);a.href='#';a.role='button';a.title='Visa alla';a.setAttribute('aria-label','Visa alla boenden');a.textContent='⤢';
+ L.DomEvent.disableClickPropagation(d);L.DomEvent.on(a,'click',e=>{L.DomEvent.preventDefault(e);if(allPts.length)map.fitBounds(allPts,{padding:[30,30]})});return d}});
+map.addControl(new Home());
+map.attributionControl.setPrefix(false);
+
+const cl=L.layerGroup().addTo(map);
+const zc=()=>$('map').classList.toggle('lo',map.getZoom()<11);map.on('zoomend',zc);zc();
+
+let D=[],shown=[],sel=null;const mk={};const UPDATED='2026-12-22';
+// favourites: kept in this browser (localStorage), ids as strings
+let fav=new Set(),favOnly=false;try{fav=new Set(JSON.parse(localStorage.getItem('bohus-fav')||'[]').map(String))}catch(e){}
+const isFav=id=>fav.has(String(id));
+const hb=r=>`<button class="hb${isFav(r.id)?' on':''}" data-fav="${r.id}" aria-pressed="${isFav(r.id)}" aria-label="Spara ${esc(r.title)}" title="Spara">${isFav(r.id)?'♥':'♡'}</button>`;
+const pinFav=id=>{const m=mk[id];if(m&&m._icon)m._icon.firstChild.classList.toggle('fv',isFav(id))};
+const updFo=()=>{$('fo').textContent=(fav.size?'♥':'♡')+' Sparade'+(fav.size?` (${fav.size})`:'');$('fo').setAttribute('aria-pressed',favOnly)};
+function togFav(id){id=String(id);const on=!fav.has(id);on?fav.add(id):fav.delete(id);
+ try{localStorage.setItem('bohus-fav',JSON.stringify([...fav]))}catch(e){}
+ for(const b of document.querySelectorAll(`[data-fav="${id}"]`)){b.classList.toggle('on',on);b.textContent=on?'♥':'♡';b.setAttribute('aria-pressed',on)}
+ pinFav(id);updFo();if(favOnly)apply()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fav]');if(b){e.stopPropagation();togFav(b.dataset.fav)}},true);
+$('fo').addEventListener('click',()=>{favOnly=!favOnly;updFo();apply();
+ if(favOnly){const p=shown.filter(r=>r.lat!=null).map(r=>[r.lat,r.lng]);if(p.length)map.fitBounds(p,{padding:[60,60],maxZoom:13})}});
+const imu=(r,i,big)=>r.src==='sk'?`https://www.stugknuten.com/img/${encodeURIComponent(r.im[i])}?${big?'w=1120&h=840':'w=448&h=336'}&fit=crop`:`https://www.stugorvastkusten.se/bild.asp?ad=${r.id}&${big?'limage':'image'}=${encodeURIComponent(r.im[i])}`;
+const ti=r=>r.im&&r.im.length?`<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${esc(imu(r,0,false))}">`:'';
+const card=r=>`<div class="c" tabindex="0" data-id="${r.id}"><div class="ph">${hb(r)}${ti(r)}${r.im&&r.im.length>1?`<span class="n">${r.im.length} foton</span>`:''}</div><div class="b">
+ <div class="pr">${r.peak?kr(r.peak)+' kr':'Pris på förfrågan'} <small>/ vecka, högsäsong</small></div>
+ <div class="t">${esc(r.title)}</div><div class="loc">${esc(r.type)} · ${esc(r.places.slice(0,2).join(', '))}</div>
+ <div class="m">${r.beds?esc(r.bedsText)+' bäddar':''}${r.area?' · '+r.area+' m²':''}${r.rooms?' · '+r.rooms+' rum':''}</div>
+ <div class="wk" title="Sommaren 2027, vecka 26–33: grönt = ledigt">${WEEKS.map(w=>`<i class="${isFree(r.summer?.[w])?'fr':''}"></i>`).join('')}</div></div></div>`;
+
+function apply(){
+ const p=+$('fp').value||0,b=+$('fb').value||0,w=$('fw').value,s=$('fs').value;
+ const tv=$('ft').value,tx=tv.startsWith('-'),tl=tv.replace(/^-/,'').split(','),tok=r=>!tv||tl.includes(r.type)!==tx;
+ shown=D.filter(r=>(!p||(r.peak&&r.peak<=p))&&(!b||(r.beds||0)+(r.extraBeds||0)>=b)&&(!w||isFree(r.summer?.[w]))&&(!favOnly||isFav(r.id))&&tok(r));
+ const k={pa:(a,c)=>(a.peak??1e9)-(c.peak??1e9),pd:(a,c)=>(c.peak??-1)-(a.peak??-1),bd:(a,c)=>((c.beds||0)+(c.extraBeds||0))-((a.beds||0)+(a.extraBeds||0)),nw:(a,c)=>c.id-a.id}[s];
+ shown.sort(k);
+ cl.clearLayers();for(const r of shown)if(mk[r.id]){cl.addLayer(mk[r.id]);pinFav(r.id)}
+ renderList();
+ try{localStorage.setItem('bohus-f',JSON.stringify({p:$('fp').value,b:$('fb').value,w:$('fw').value,t:$('ft').value,s}))}catch(e){}
+}
+let inView=[];
+const ABOUT='<p class="note" style="grid-column:1/-1">Västkuststugor samlar annonser från stugknuten.com och stugorvastkusten.se och länkar till originalannonsen, där du kontaktar uthyraren och bokar. Sidan är fristående från båda sajterna. Uppgifterna hämtades '+UPDATED+' och kan ha ändrats sedan dess.</p>';
+function renderList(){
+ const b=map.getBounds();inView=shown.filter(r=>r.lat!=null&&b.contains([r.lat,r.lng]));
+ $('count').textContent=`${inView.length} boenden i kartvyn (${shown.length} matchar) · veckopris i högsäsong`;
+ $('list').innerHTML=(inView.map(card).join('')+(inView.length?ABOUT:''))||(favOnly&&!fav.size?'<p class="note">Inga sparade boenden än. Tryck på hjärtat för att spara ett.</p>':'<p class="note">Inga boenden i den här delen av kartan. Zooma ut eller ändra filtren.</p>');
+ $('list').scrollTop=0;
+}
+map.on('moveend',renderList);
+function hi(id,on){const m=mk[id];if(m&&m._icon)m._icon.firstChild.classList.toggle('on',on);
+ const c=document.querySelector(`.c[data-id="${id}"]`);if(c)c.classList.toggle('on',on)}
+
+function open(id){
+ const r=D.find(x=>x.id==id);if(!r)return;sel=r;
+ const n=(r.im||[]).length;
+ const g=n?Array.from({length:n},(_,i)=>`<div><img alt="Foto ${i+1} av ${n}" loading="lazy" referrerpolicy="no-referrer" src="${esc(imu(r,i,true))}"></div>`).join(''):'<div style="background:var(--soft)"></div>';
+ const sz=r.seasons.filter(s=>s.price).map(s=>`<div>${esc(s.name)}<b>${kr(s.price)} kr</b></div>`).join('');
+ $('d').innerHTML=`<article><div class="gw"><div class="gal" id="gal">${g}</div>
+ ${n>1?'<button class="pv" aria-label="Föregående foto">‹</button><button class="nx" aria-label="Nästa foto">›</button>':''}${hb(r)}<button class="x" aria-label="Stäng">✕</button></div>
+ <div class="dc"><div class="loc">${esc(r.type)} · ${esc(r.places.join(', '))} · ${r.src==='sk'?'stugknuten.com':'stugorvastkusten.se'}</div><h2>${esc(r.title)}</h2>
+ <div class="big">${r.peak?kr(r.peak)+' kr':'Pris på förfrågan'}<span class="note"> per vecka i högsäsong</span></div>
+ <div class="facts">${r.beds?`<div>Bäddar<b>${esc(r.bedsText)}</b></div>`:''}${r.area?`<div>Boyta<b>${r.area} m²</b></div>`:''}${r.rooms?`<div>Rum<b>${r.rooms}</b></div>`:''}${r.changeDay?`<div>Bytesdag<b>${esc(r.changeDay)}</b></div>`:''}${sz}</div>
+ <div><b>Lediga veckor sommaren 2027</b></div><div class="weeks">${WEEKS.map(w=>{const v=r.summer?.[w];return `<span class="${isFree(v)?'fr':''}" title="${isFree(v)?'Ledig':v==='booked'?'Bokad':'Okänt'}">v ${w}</span>`}).join('')}</div>
+  <div class="note">Grönt = markerad som ledig i uthyrarens kalender när uppgifterna hämtades (${UPDATED}); alla uthyrare håller inte kalendern uppdaterad. ${r.approx?'Annonsen anger ingen exakt adress, så kartläget är ungefärligt (streckad nål): nära '+esc(r.geoName||r.places[0]||'orten')+'.':'Kartläget kommer från annonsens adress eller kartposition.'}</div>
+ <p class="desc">${esc(r.desc)}</p>
+ <a class="lnk" href="${esc(r.url)}" target="_blank" rel="noopener">Läs hela annonsen och boka på ${r.src==='sk'?'stugknuten.com':'stugorvastkusten.se'} ↗</a>
+ <div class="note">${esc(r.url.replace(/^https?:\/\/(www\.)?/,''))}</div></div></article>`;
+ $('d').classList.add('open');$('d').scrollTop=0;$('d').querySelector('.x').focus();
+ const gal=$('gal'),step=d=>gal.scrollBy({left:d*gal.clientWidth,behavior:'smooth'});
+ $('d').querySelector('.pv')?.addEventListener('click',()=>step(-1));$('d').querySelector('.nx')?.addEventListener('click',()=>step(1));
+ $('d').querySelector('.x').addEventListener('click',close);
+ history.replaceState(null,'','#c'+r.id);
+}
+function close(){$('d').classList.remove('open');$('d').innerHTML='';const id=sel?.id;sel=null;history.replaceState(null,'',location.pathname+location.search);
+ if(id)document.querySelector(`.c[data-id="${id}"]`)?.focus()}
+$('d').addEventListener('click',e=>{if(e.target.id==='d')close()});
+addEventListener('keydown',e=>{if(!sel)return;if(e.key==='Escape')close();
+ const gal=$('gal');if(e.key==='ArrowRight')gal.scrollBy({left:gal.clientWidth,behavior:'smooth'});if(e.key==='ArrowLeft')gal.scrollBy({left:-gal.clientWidth,behavior:'smooth'})});
+
+const L_=$('list');
+L_.addEventListener('click',e=>{const c=e.target.closest('.c');if(c)open(c.dataset.id)});
+L_.addEventListener('keydown',e=>{const c=e.target.closest('.c');if(c&&!e.target.closest('[data-fav]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(c.dataset.id)}});
+L_.addEventListener('mouseover',e=>{const c=e.target.closest('.c');if(c)hi(c.dataset.id,true)});
+L_.addEventListener('mouseout',e=>{const c=e.target.closest('.c');if(c)hi(c.dataset.id,false)});
+for(const i of['fp','fb','ft','fw','fs'])$(i).addEventListener('change',apply);
+$('tog').addEventListener('click',()=>{const m=document.body.classList.toggle('m');$('tog').textContent=m?'Visa lista':'Visa karta';if(m)map.invalidateSize()});
+
+
+(async()=>{
+ try{
+  const res=await fetch('data.json');D=await res.json();
+ }catch(e){$('count').textContent='Annonserna kunde inte laddas';return}
+ // cabins sharing one place-level point are fanned out in a small spiral so every pin is visible
+ const grp={};for(const r of D)if(r.lat!=null){const k=r.lat+','+r.lng;(grp[k]=grp[k]||[]).push(r)}
+ for(const g of Object.values(grp))if(g.length>1)g.forEach((r,i)=>{if(!i)return;const a=i*2.4,d=0.0011*Math.sqrt(i);r.lat+=d*Math.cos(a);r.lng+=d*Math.sin(a)*1.9;r.approx=r.precision==='place'||!r.precision});
+ for(const r of D)if(r.precision==='place'||!r.precision)r.approx=true;
+ for(const r of D){if(r.lat==null)continue;
+  const m=L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="pin${r.peak?'':' np'}${r.approx?' ap':''}">${r.peak?Math.round(r.peak/100)/10+'k':'?'}</div>`}),keyboard:false,title:r.title});
+  m.r=r;m.on('click',()=>open(r.id));m.on('mouseover',()=>hi(r.id,true));m.on('mouseout',()=>hi(r.id,false));mk[r.id]=m}
+ const pts=D.filter(r=>r.lat!=null).map(r=>[r.lat,r.lng]);allPts=pts;if(pts.length)map.fitBounds(pts,{padding:[30,30]});
+ try{const s=JSON.parse(localStorage.getItem('bohus-f')||'{}');for(const[k,i]of[['p','fp'],['b','fb'],['w','fw'],['t','ft'],['s','fs']])if(s[k]!=null)$(i).value=s[k]}catch(e){}
+ updFo();apply();$('load')?.remove();
+ const h=location.hash.match(/^#c(\d+)$/);if(h)open(h[1]);
+})();
+}
+</script>
+</body>
+</html>
