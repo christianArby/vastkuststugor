@@ -236,6 +236,10 @@ $('tog').addEventListener('click',()=>{const m=document.body.classList.toggle('m
   m.r=r;m.on('click',()=>open(r.id));m.on('mouseover',()=>hi(r.id,true));m.on('mouseout',()=>hi(r.id,false));mk[r.id]=m}
  const pts=D.filter(r=>r.lat!=null).map(r=>[r.lat,r.lng]);allPts=pts;if(pts.length)map.fitBounds(pts,{padding:[30,30]});
  try{const s=JSON.parse(localStorage.getItem('bohus-f')||'{}');for(const[k,i]of[['p','fp'],['b','fb'],['w','fw'],['t','ft'],['s','fs']])if(s[k]!=null)$(i).value=s[k]}catch(e){}
+ // a saved list from favorites.json in the repo: opening the page with ?lista=<name> adds that list to this browser's favourites
+ const LISTA=new URLSearchParams(location.search).get('lista');
+ if(LISTA)try{const f=await(await fetch('favorites.json',{cache:'no-cache'})).json();const l=Object.hasOwn(f,LISTA)&&Array.isArray(f[LISTA])?f[LISTA]:[];
+  for(const i of l)fav.add(String(i));if(l.length)try{localStorage.setItem('bohus-fav',JSON.stringify([...fav]))}catch(e){}}catch(e){}
  updFo();apply();$('load')?.remove();
  const h=location.hash.match(/^#c(\d+)$/);if(h)open(h[1]);
 })();
