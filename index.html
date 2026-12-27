@@ -97,6 +97,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);min
   <select id="ft" aria-label="Typ av boende"><option value="">Alla typer</option><option value="-Lägenhet">Inga lägenheter</option><option value="-Lägenhet,Rum">Inga lägenheter eller rum</option><option value="Stuga">Bara stugor</option><option value="Hus">Bara hus</option><option value="Fritidshus">Bara fritidshus</option><option value="Lägenhet">Bara lägenheter</option><option value="Rum">Bara rum</option><option value="Gård,Torp">Bara gårdar och torp</option></select>
   <select id="fw" aria-label="Ledig sommarvecka 2027"><option value="">Alla veckor</option></select>
   <button id="fo" aria-pressed="false" title="Visa bara dina sparade">♡ Sparade</button>
+  <button id="cp" hidden title="Kopiera listan med dina sparade boenden">Kopiera lista</button>
   <select id="fs" aria-label="Sortering"><option value="pa">Billigast först</option><option value="pd">Dyrast först</option><option value="bd">Flest bäddar</option></select>
  </div>
 </header>
@@ -149,7 +150,8 @@ let fav=new Set(),favOnly=false;try{fav=new Set(JSON.parse(localStorage.getItem(
 const isFav=id=>fav.has(String(id));
 const hb=r=>`<button class="hb${isFav(r.id)?' on':''}" data-fav="${r.id}" aria-pressed="${isFav(r.id)}" aria-label="Spara ${esc(r.title)}" title="Spara">${isFav(r.id)?'♥':'♡'}</button>`;
 const pinFav=id=>{const m=mk[id];if(m&&m._icon)m._icon.firstChild.classList.toggle('fv',isFav(id))};
-const updFo=()=>{$('fo').textContent=(fav.size?'♥':'♡')+' Sparade'+(fav.size?` (${fav.size})`:'');$('fo').setAttribute('aria-pressed',favOnly)};
+const updFo=()=>{$('fo').textContent=(fav.size?'♥':'♡')+' Sparade'+(fav.size?` (${fav.size})`:'');$('fo').setAttribute('aria-pressed',favOnly);$('cp').hidden=!favOnly||!fav.size};
+$('cp').addEventListener('click',async()=>{const t='favoriter:'+JSON.stringify([...fav]);try{await navigator.clipboard.writeText(t);$('cp').textContent='Kopierad ✓'}catch(e){$('cp').textContent='Kunde inte kopiera'}setTimeout(()=>{$('cp').textContent='Kopiera lista'},2500)});
 function togFav(id){id=String(id);const on=!fav.has(id);on?fav.add(id):fav.delete(id);
  try{localStorage.setItem('bohus-fav',JSON.stringify([...fav]))}catch(e){}
  for(const b of document.querySelectorAll(`[data-fav="${id}"]`)){b.classList.toggle('on',on);b.textContent=on?'♥':'♡';b.setAttribute('aria-pressed',on)}
