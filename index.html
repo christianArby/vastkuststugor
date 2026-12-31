@@ -43,6 +43,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);min
 .wk i.pr{background:#d9822b}.wk i.no{background:#c62828}
 .weeks span.pr{background:#a85400;color:#fff;font-weight:600}.weeks span.no{background:#a32020;color:#fff;text-decoration:line-through}
 .leaflet-tooltip.tp{white-space:normal;width:300px;font:14px/1.35 Figtree,system-ui,sans-serif;color:#14232b;padding:10px 12px;border-radius:10px}
+.tp.mv::before{display:none}
 .tp .sv{background:#eef2f3;color:#14232b}
 .leaflet-div-icon{background:none;border:0}
 .hb{position:absolute;top:6px;right:6px;z-index:2;width:44px;padding:0;border:0;background:#fffd;color:#14232b;font-size:22px;line-height:1}
@@ -204,6 +205,10 @@ function renderList(){
  $('list').scrollTop=0;
 }
 map.on('moveend',renderList);
+// keep the pin preview inside the map: long replies would otherwise be cut off at the edges
+map.on('tooltipopen',e=>{const t=e.tooltip.getElement();if(!t)return;t.style.translate='';const a=t.getBoundingClientRect(),m=$('map').getBoundingClientRect(),g=8;
+ const dx=Math.max(m.left+g-a.left,Math.min(0,m.right-g-a.right)),dy=Math.max(m.top+g-a.top,Math.min(0,m.bottom-g-a.bottom));
+ t.style.translate=`${dx}px ${dy}px`;t.classList.toggle('mv',!!(dx||dy))});
 function hi(id,on){const m=mk[id];if(m&&m._icon)m._icon.firstChild.classList.toggle('on',on);
  const c=document.querySelector(`.c[data-id="${id}"]`);if(c)c.classList.toggle('on',on)}
 
