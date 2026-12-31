@@ -40,6 +40,10 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);min
 .pin{background:var(--red);color:#fff;font:800 13px/1 Figtree,system-ui,sans-serif;padding:6px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 4px #0006;border:2px solid #fff;transform:translate(-50%,-50%);position:absolute;left:0;top:0}
 .pin.np{background:#5b6b73}
 .pin.on{background:#14232b;z-index:1000;transform:translate(-50%,-50%) scale(1.15)}
+.wk i.pr{background:#d9822b}.wk i.no{background:#c62828}
+.weeks span.pr{background:#a85400;color:#fff;font-weight:600}.weeks span.no{background:#a32020;color:#fff;text-decoration:line-through}
+.leaflet-tooltip.tp{white-space:normal;width:250px;font:14px/1.35 Figtree,system-ui,sans-serif;color:#14232b;padding:10px 12px;border-radius:10px}
+.tp .sv{background:#eef2f3;color:#14232b}
 .leaflet-div-icon{background:none;border:0}
 .hb{position:absolute;top:6px;right:6px;z-index:2;width:44px;padding:0;border:0;background:#fffd;color:#14232b;font-size:22px;line-height:1}
 .hb.on{color:var(--red)}
@@ -158,6 +162,11 @@ let SVAR=null; // replies from svar.json for the opened list; null = no list ope
 const ST={ja:['Ledigt – svara snart',0],kanske:['Kanske – inget svar behövs nu',1],inget:['Inget svar än',2],nej:['Hyrs inte ut',3]};
 const stOf=id=>!SVAR||!isFav(id)?null:Object.hasOwn(SVAR,id)&&ST[SVAR[id].s]?SVAR[id].s:'inget';
 const svHtml=id=>{const s=stOf(id);return s?`<div class="sv ${s}"><b>${ST[s][0]}</b>${s==='inget'?'':esc(SVAR[id].t)}</div>`:''};
+// week status: the host's reply wins over the listing calendar as soon as there is one
+const wkOf=(r,w)=>{const s=stOf(r.id);if(s&&s!=='inget'){const i=WEEKS.map(String).indexOf(String(w));return{y:'fr',p:'pr',n:'no'}[(SVAR[r.id].v||'')[i]]||''}return isFree(r.summer?.[w])?'fr':''};
+const answered=id=>{const s=stOf(id);return !!s&&s!=='inget'};
+const WT={fr:'Ledig enligt uthyraren',pr:'Preliminärbokad eller osäker',no:'Inte ledig','':'Inget besked'};
+const tip=r=>`<b>${esc(r.title)}</b><br>${r.peak?kr(r.peak)+' kr / vecka':'Pris på förfrågan'}${r.beds?' · '+esc(r.bedsText)+' bäddar':''}${svHtml(r.id)}`;
 const pinFav=id=>{const m=mk[id];if(!m||!m._icon)return;const c=m._icon.firstChild.classList,s=stOf(id);c.toggle('fv',isFav(id));for(const k in ST)c.toggle(k,k===s)};
 const updFo=()=>{$('fo').textContent=(fav.size?'♥':'♡')+' Sparade'+(fav.size?` (${fav.size})`:'');$('fo').setAttribute('aria-pressed',favOnly);$('cp').hidden=!favOnly||!fav.size};
 $('cp').addEventListener('click',async()=>{const t='favoriter:'+JSON.stringify([...fav]);try{await navigator.clipboard.writeText(t);$('cp').textContent='Kopierad ✓'}catch(e){$('cp').textContent='Kunde inte kopiera'}setTimeout(()=>{$('cp').textContent='Kopiera lista'},2500)});
@@ -174,12 +183,12 @@ const card=r=>`<div class="c" tabindex="0" data-id="${r.id}"><div class="ph">${h
  <div class="pr">${r.peak?kr(r.peak)+' kr':'Pris på förfrågan'} <small>/ vecka, högsäsong</small></div>
  <div class="t">${esc(r.title)}</div><div class="loc">${esc(r.type)} · ${esc(r.places.slice(0,2).join(', '))}</div>
  <div class="m">${r.beds?esc(r.bedsText)+' bäddar':''}${r.area?' · '+r.area+' m²':''}${r.rooms?' · '+r.rooms+' rum':''}</div>
- <div class="wk" title="Sommaren 2027, vecka 26–33: grönt = ledigt">${WEEKS.map(w=>`<i class="${isFree(r.summer?.[w])?'fr':''}"></i>`).join('')}</div>${svHtml(r.id)}</div></div>`;
+ <div class="wk" title="Sommaren 2027, vecka 26–33: grönt = ledigt${answered(r.id)?' enligt uthyraren, orange = osäkert, rött = inte ledigt':''}">${WEEKS.map(w=>`<i class="${wkOf(r,w)}"></i>`).join('')}</div>${svHtml(r.id)}</div></div>`;
 
 function apply(){
  const p=+$('fp').value||0,b=+$('fb').value||0,w=$('fw').value,s=$('fs').value;
  const tv=$('ft').value,tx=tv.startsWith('-'),tl=tv.replace(/^-/,'').split(','),tok=r=>!tv||tl.includes(r.type)!==tx;
- shown=D.filter(r=>(!p||(r.peak&&r.peak<=p))&&(!b||(r.beds||0)+(r.extraBeds||0)>=b)&&(!w||isFree(r.summer?.[w]))&&(!favOnly||isFav(r.id))&&tok(r));
+ shown=D.filter(r=>(!p||(r.peak&&r.peak<=p))&&(!b||(r.beds||0)+(r.extraBeds||0)>=b)&&(!w||wkOf(r,w)==='fr')&&(!favOnly||isFav(r.id))&&tok(r));
  const k={pa:(a,c)=>(a.peak??1e9)-(c.peak??1e9),pd:(a,c)=>(c.peak??-1)-(a.peak??-1),bd:(a,c)=>((c.beds||0)+(c.extraBeds||0))-((a.beds||0)+(a.extraBeds||0)),nw:(a,c)=>c.id-a.id}[s];
  shown.sort(k);if(favOnly&&SVAR)shown.sort((a,c)=>(ST[stOf(a.id)]?.[1]??9)-(ST[stOf(c.id)]?.[1]??9));
  cl.clearLayers();for(const r of shown)if(mk[r.id]){cl.addLayer(mk[r.id]);pinFav(r.id)}
@@ -209,8 +218,8 @@ function open(id){
  <div class="big">${r.peak?kr(r.peak)+' kr':'Pris på förfrågan'}<span class="note"> per vecka i högsäsong</span></div>
  ${svHtml(r.id)}
  <div class="facts">${r.beds?`<div>Bäddar<b>${esc(r.bedsText)}</b></div>`:''}${r.area?`<div>Boyta<b>${r.area} m²</b></div>`:''}${r.rooms?`<div>Rum<b>${r.rooms}</b></div>`:''}${r.changeDay?`<div>Bytesdag<b>${esc(r.changeDay)}</b></div>`:''}${sz}</div>
- <div><b>Lediga veckor sommaren 2027</b></div><div class="weeks">${WEEKS.map(w=>{const v=r.summer?.[w];return `<span class="${isFree(v)?'fr':''}" title="${isFree(v)?'Ledig':v==='booked'?'Bokad':'Okänt'}">v ${w}</span>`}).join('')}</div>
-  <div class="note">Grönt = markerad som ledig i uthyrarens kalender när uppgifterna hämtades (${UPDATED}); alla uthyrare håller inte kalendern uppdaterad. ${r.approx?'Annonsen anger ingen exakt adress, så kartläget är ungefärligt (streckad nål): nära '+esc(r.geoName||r.places[0]||'orten')+'.':'Kartläget kommer från annonsens adress eller kartposition.'}</div>
+ <div><b>Lediga veckor sommaren 2027${answered(r.id)?' – enligt uthyrarens svar':''}</b></div><div class="weeks">${WEEKS.map(w=>{const v=r.summer?.[w];if(answered(r.id)){const k=wkOf(r,w);return `<span class="${k}" title="${WT[k]}">${k==='fr'?'✓ ':''}v ${w}</span>`}return `<span class="${isFree(v)?'fr':''}" title="${isFree(v)?'Ledig':v==='booked'?'Bokad':'Okänt'}">v ${w}</span>`}).join('')}</div>
+  <div class="note">${answered(r.id)?'Från uthyrarens svar på er förfrågan: grönt = ledig, orange = preliminärbokad eller osäker, rött = inte ledig, grått = inget besked. ':`Grönt = markerad som ledig i uthyrarens kalender när uppgifterna hämtades (${UPDATED}); alla uthyrare håller inte kalendern uppdaterad. `}${r.approx?'Annonsen anger ingen exakt adress, så kartläget är ungefärligt (streckad nål): nära '+esc(r.geoName||r.places[0]||'orten')+'.':'Kartläget kommer från annonsens adress eller kartposition.'}</div>
  <p class="desc">${esc(r.desc)}</p>
  <a class="lnk" href="${esc(r.url)}" target="_blank" rel="noopener">Läs hela annonsen och boka på ${r.src==='sk'?'stugknuten.com':'stugorvastkusten.se'} ↗</a>
  <div class="note">${esc(r.url.replace(/^https?:\/\/(www\.)?/,''))}</div></div></article>`;
@@ -244,7 +253,7 @@ $('tog').addEventListener('click',()=>{const m=document.body.classList.toggle('m
  for(const g of Object.values(grp))if(g.length>1)g.forEach((r,i)=>{if(!i)return;const a=i*2.4,d=0.0011*Math.sqrt(i);r.lat+=d*Math.cos(a);r.lng+=d*Math.sin(a)*1.9;r.approx=r.precision==='place'||!r.precision});
  for(const r of D)if(r.precision==='place'||!r.precision)r.approx=true;
  for(const r of D){if(r.lat==null)continue;
-  const m=L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="pin${r.peak?'':' np'}${r.approx?' ap':''}">${r.peak?Math.round(r.peak/100)/10+'k':'?'}</div>`}),keyboard:false,title:r.title});
+  const m=L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="pin${r.peak?'':' np'}${r.approx?' ap':''}">${r.peak?Math.round(r.peak/100)/10+'k':'?'}</div>`}),keyboard:false});m.bindTooltip(()=>tip(r),{className:'tp',direction:'auto',offset:[14,0],opacity:1});
   m.r=r;m.on('click',()=>open(r.id));m.on('mouseover',()=>hi(r.id,true));m.on('mouseout',()=>hi(r.id,false));mk[r.id]=m}
  const pts=D.filter(r=>r.lat!=null).map(r=>[r.lat,r.lng]);allPts=pts;if(pts.length)map.fitBounds(pts,{padding:[30,30]});
  try{const s=JSON.parse(localStorage.getItem('bohus-f')||'{}');for(const[k,i]of[['p','fp'],['b','fb'],['w','fw'],['t','ft'],['s','fs']])if(s[k]!=null)$(i).value=s[k]}catch(e){}

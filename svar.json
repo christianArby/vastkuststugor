@@ -4,95 +4,118 @@
   "svar": {
    "12850": {
     "s": "ja",
-    "t": "Ledigt v 30 (24–31 juli)."
+    "t": "Ledigt v 30 (24–31 juli).",
+    "v": "nnnnynnn"
    },
    "1018083": {
     "s": "ja",
-    "t": "Ledigt v 26, 27 och 32."
+    "t": "Ledigt v 26, 27 och 32.",
+    "v": "yynnnnyn"
    },
    "1013985": {
     "s": "ja",
-    "t": "Ledigt v 28 (10–17 juli) eller v 31 (31 juli–7 aug). Vill veta antal vuxna och barn samt mejladress, skickar då fler bilder."
+    "t": "Ledigt v 28 (10–17 juli) eller v 31 (31 juli–7 aug). Vill veta antal vuxna och barn samt mejladress, skickar då fler bilder.",
+    "v": "nnynnynn"
    },
    "25082": {
     "s": "ja",
-    "t": "Ledigt t.ex. v 27 (4–11 juli) eller v 32 (8–15 aug). V 28–31 är bokade."
+    "t": "Ledigt t.ex. v 27 (4–11 juli) eller v 32 (8–15 aug). V 28–31 är bokade.",
+    "v": "?ynnnny?"
    },
    "19736": {
     "s": "ja",
-    "t": "Fritt att välja önskad vecka."
+    "t": "Fritt att välja önskad vecka.",
+    "v": "yyyyyyyy"
    },
    "12304": {
     "s": "ja",
-    "t": "Ledigt v 32 och 33. V 29 bokad, v 28 och 30–31 preliminärbokade."
+    "t": "Ledigt v 32 och 33. V 29 bokad, v 28 och 30–31 preliminärbokade.",
+    "v": "??pnppyy"
    },
    "26678": {
     "s": "ja",
-    "t": "Bara v 31 är uthyrd (söndag till söndag), övriga veckor är lediga."
+    "t": "Bara v 31 är uthyrd (söndag till söndag), övriga veckor är lediga.",
+    "v": "yyyyynyy"
    },
    "1024262": {
     "s": "ja",
-    "t": "V 28–31 är upptagna. Frågar om en vecka strax före eller efter passar."
+    "t": "V 28–31 är upptagna. Frågar om en vecka strax före eller efter passar.",
+    "v": "?pnnnnp?"
    },
    "24580": {
     "s": "ja",
-    "t": "Ledigt v 26 eller 27. Hyrs inte ut i augusti."
+    "t": "Ledigt v 26 eller 27. Hyrs inte ut i augusti.",
+    "v": "yynnnnnn"
    },
    "1019475": {
     "s": "ja",
-    "t": "Föreslår v 29 eller tidigare i juli. V 30 ledig än så länge, men en annan familj är intresserad."
+    "t": "Föreslår v 29 eller tidigare i juli. V 30 ledig än så länge, men en annan familj är intresserad.",
+    "v": "?yyypppp"
    },
    "1023037": {
     "s": "kanske",
-    "t": "Fullbokat utom 27 juni–3 juli. Hör av dig om det passar."
+    "t": "Fullbokat utom 27 juni–3 juli. Hör av dig om det passar.",
+    "v": "ynnnnnnn"
    },
    "8081": {
     "s": "kanske",
-    "t": "Bara v 25, 26 och 33 kvar. Undrar om någon av dem fungerar."
+    "t": "Bara v 25, 26 och 33 kvar. Undrar om någon av dem fungerar.",
+    "v": "ynnnnnny"
    },
    "23406": {
     "s": "kanske",
-    "t": "Ledigt först från v 33."
+    "t": "Ledigt först från v 33.",
+    "v": "nnnnnnny"
    },
    "1023013": {
     "s": "kanske",
-    "t": "Hyresperioden är inte bestämd. Återkommer i slutet av januari."
+    "t": "Hyresperioden är inte bestämd. Återkommer i slutet av januari.",
+    "v": "????????"
    },
    "1026643": {
     "s": "kanske",
-    "t": "Bestämmer i mitten av januari, hör av dig då. Juli blir sällan ledigt, v 33 är möjlig."
+    "t": "Bestämmer i mitten av januari, hör av dig då. Juli blir sällan ledigt, v 33 är möjlig.",
+    "v": "???????p"
    },
    "1038302": {
     "s": "kanske",
-    "t": "Vet inte än. Be om besked i slutet av februari."
+    "t": "Vet inte än. Be om besked i slutet av februari.",
+    "v": "????????"
    },
    "1011887": {
     "s": "kanske",
-    "t": "Har hyrt ut v 27–28 och nöjer sig troligen med det. Kanske fler veckor längre fram."
+    "t": "Har hyrt ut v 27–28 och nöjer sig troligen med det. Kanske fler veckor längre fram.",
+    "v": "?nn?????"
    },
    "1029547": {
     "s": "nej",
-    "t": "Juli är upptaget och de två första veckorna i augusti är preliminärbokade."
+    "t": "Juli är upptaget och de två första veckorna i augusti är preliminärbokade.",
+    "v": "?nnnnpp?"
    },
    "1034137": {
     "s": "nej",
-    "t": "Tyvärr inte."
+    "t": "Tyvärr inte.",
+    "v": "?nnnnnn?"
    },
    "1026516": {
     "s": "nej",
-    "t": "Hyrs inte ut från midsommar till v 33."
+    "t": "Hyrs inte ut från midsommar till v 33.",
+    "v": "nnnnnnn?"
    },
    "15942": {
     "s": "nej",
-    "t": "Hyrs inte ut i år."
+    "t": "Hyrs inte ut i år.",
+    "v": "nnnnnnnn"
    },
    "10899": {
     "s": "nej",
-    "t": "Hyr bara ut ett fåtal veckor och de är bokade."
+    "t": "Hyr bara ut ett fåtal veckor och de är bokade.",
+    "v": "nnnnnnnn"
    },
    "7381": {
     "s": "nej",
-    "t": "Upptaget hela perioden. Ledigt först efter 22 aug eller före midsommar."
+    "t": "Upptaget hela perioden. Ledigt först efter 22 aug eller före midsommar.",
+    "v": "nnnnnnnn"
    }
   }
  }
