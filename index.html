@@ -44,6 +44,11 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);min
 .hb{position:absolute;top:6px;right:6px;z-index:2;width:44px;padding:0;border:0;background:#fffd;color:#14232b;font-size:22px;line-height:1}
 .hb.on{color:var(--red)}
 .gw .hb{top:12px;left:12px;right:auto;transform:none}
+/* hosts' replies: green = available, orange = maybe, red = no; grey = no reply yet */
+.sv{--c:#5b6b73;border-left:5px solid var(--c);background:var(--soft);border-radius:6px;padding:6px 10px;margin-top:8px;font-size:14px;line-height:1.35}
+.sv b{display:block}.sv b::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px}
+.sv.ja,.pin.fv.ja{--c:#1f7a3d}.sv.kanske,.pin.fv.kanske{--c:#b85c00}.sv.nej,.pin.fv.nej{--c:#c62828}.pin.fv.inget{--c:#5b6b73}
+.pin.fv.ja,.pin.fv.kanske,.pin.fv.nej,.pin.fv.inget{background:var(--c)}
 #fo[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
 .pin.fv::before{content:'♥ '}
 #map.lo .pin.fv{width:16px;height:16px;border:3px solid #14232b}
@@ -149,7 +154,11 @@ let D=[],shown=[],sel=null;const mk={};const UPDATED='2026-12-22';
 let fav=new Set(),favOnly=false;try{fav=new Set(JSON.parse(localStorage.getItem('bohus-fav')||'[]').map(String))}catch(e){}
 const isFav=id=>fav.has(String(id));
 const hb=r=>`<button class="hb${isFav(r.id)?' on':''}" data-fav="${r.id}" aria-pressed="${isFav(r.id)}" aria-label="Spara ${esc(r.title)}" title="Spara">${isFav(r.id)?'♥':'♡'}</button>`;
-const pinFav=id=>{const m=mk[id];if(m&&m._icon)m._icon.firstChild.classList.toggle('fv',isFav(id))};
+let SVAR=null; // replies from svar.json for the opened list; null = no list opened
+const ST={ja:['Ledigt – svara snart',0],kanske:['Kanske – inget svar behövs nu',1],inget:['Inget svar än',2],nej:['Hyrs inte ut',3]};
+const stOf=id=>!SVAR||!isFav(id)?null:Object.hasOwn(SVAR,id)&&ST[SVAR[id].s]?SVAR[id].s:'inget';
+const svHtml=id=>{const s=stOf(id);return s?`<div class="sv ${s}"><b>${ST[s][0]}</b>${s==='inget'?'':esc(SVAR[id].t)}</div>`:''};
+const pinFav=id=>{const m=mk[id];if(!m||!m._icon)return;const c=m._icon.firstChild.classList,s=stOf(id);c.toggle('fv',isFav(id));for(const k in ST)c.toggle(k,k===s)};
 const updFo=()=>{$('fo').textContent=(fav.size?'♥':'♡')+' Sparade'+(fav.size?` (${fav.size})`:'');$('fo').setAttribute('aria-pressed',favOnly);$('cp').hidden=!favOnly||!fav.size};
 $('cp').addEventListener('click',async()=>{const t='favoriter:'+JSON.stringify([...fav]);try{await navigator.clipboard.writeText(t);$('cp').textContent='Kopierad ✓'}catch(e){$('cp').textContent='Kunde inte kopiera'}setTimeout(()=>{$('cp').textContent='Kopiera lista'},2500)});
 function togFav(id){id=String(id);const on=!fav.has(id);on?fav.add(id):fav.delete(id);
@@ -165,14 +174,14 @@ const card=r=>`<div class="c" tabindex="0" data-id="${r.id}"><div class="ph">${h
  <div class="pr">${r.peak?kr(r.peak)+' kr':'Pris på förfrågan'} <small>/ vecka, högsäsong</small></div>
  <div class="t">${esc(r.title)}</div><div class="loc">${esc(r.type)} · ${esc(r.places.slice(0,2).join(', '))}</div>
  <div class="m">${r.beds?esc(r.bedsText)+' bäddar':''}${r.area?' · '+r.area+' m²':''}${r.rooms?' · '+r.rooms+' rum':''}</div>
- <div class="wk" title="Sommaren 2027, vecka 26–33: grönt = ledigt">${WEEKS.map(w=>`<i class="${isFree(r.summer?.[w])?'fr':''}"></i>`).join('')}</div></div></div>`;
+ <div class="wk" title="Sommaren 2027, vecka 26–33: grönt = ledigt">${WEEKS.map(w=>`<i class="${isFree(r.summer?.[w])?'fr':''}"></i>`).join('')}</div>${svHtml(r.id)}</div></div>`;
 
 function apply(){
  const p=+$('fp').value||0,b=+$('fb').value||0,w=$('fw').value,s=$('fs').value;
  const tv=$('ft').value,tx=tv.startsWith('-'),tl=tv.replace(/^-/,'').split(','),tok=r=>!tv||tl.includes(r.type)!==tx;
  shown=D.filter(r=>(!p||(r.peak&&r.peak<=p))&&(!b||(r.beds||0)+(r.extraBeds||0)>=b)&&(!w||isFree(r.summer?.[w]))&&(!favOnly||isFav(r.id))&&tok(r));
  const k={pa:(a,c)=>(a.peak??1e9)-(c.peak??1e9),pd:(a,c)=>(c.peak??-1)-(a.peak??-1),bd:(a,c)=>((c.beds||0)+(c.extraBeds||0))-((a.beds||0)+(a.extraBeds||0)),nw:(a,c)=>c.id-a.id}[s];
- shown.sort(k);
+ shown.sort(k);if(favOnly&&SVAR)shown.sort((a,c)=>(ST[stOf(a.id)]?.[1]??9)-(ST[stOf(c.id)]?.[1]??9));
  cl.clearLayers();for(const r of shown)if(mk[r.id]){cl.addLayer(mk[r.id]);pinFav(r.id)}
  renderList();
  try{localStorage.setItem('bohus-f',JSON.stringify({p:$('fp').value,b:$('fb').value,w:$('fw').value,t:$('ft').value,s}))}catch(e){}
@@ -198,6 +207,7 @@ function open(id){
  ${n>1?'<button class="pv" aria-label="Föregående foto">‹</button><button class="nx" aria-label="Nästa foto">›</button>':''}${hb(r)}<button class="x" aria-label="Stäng">✕</button></div>
  <div class="dc"><div class="loc">${esc(r.type)} · ${esc(r.places.join(', '))} · ${r.src==='sk'?'stugknuten.com':'stugorvastkusten.se'}</div><h2>${esc(r.title)}</h2>
  <div class="big">${r.peak?kr(r.peak)+' kr':'Pris på förfrågan'}<span class="note"> per vecka i högsäsong</span></div>
+ ${svHtml(r.id)}
  <div class="facts">${r.beds?`<div>Bäddar<b>${esc(r.bedsText)}</b></div>`:''}${r.area?`<div>Boyta<b>${r.area} m²</b></div>`:''}${r.rooms?`<div>Rum<b>${r.rooms}</b></div>`:''}${r.changeDay?`<div>Bytesdag<b>${esc(r.changeDay)}</b></div>`:''}${sz}</div>
  <div><b>Lediga veckor sommaren 2027</b></div><div class="weeks">${WEEKS.map(w=>{const v=r.summer?.[w];return `<span class="${isFree(v)?'fr':''}" title="${isFree(v)?'Ledig':v==='booked'?'Bokad':'Okänt'}">v ${w}</span>`}).join('')}</div>
   <div class="note">Grönt = markerad som ledig i uthyrarens kalender när uppgifterna hämtades (${UPDATED}); alla uthyrare håller inte kalendern uppdaterad. ${r.approx?'Annonsen anger ingen exakt adress, så kartläget är ungefärligt (streckad nål): nära '+esc(r.geoName||r.places[0]||'orten')+'.':'Kartläget kommer från annonsens adress eller kartposition.'}</div>
@@ -239,9 +249,13 @@ $('tog').addEventListener('click',()=>{const m=document.body.classList.toggle('m
  const pts=D.filter(r=>r.lat!=null).map(r=>[r.lat,r.lng]);allPts=pts;if(pts.length)map.fitBounds(pts,{padding:[30,30]});
  try{const s=JSON.parse(localStorage.getItem('bohus-f')||'{}');for(const[k,i]of[['p','fp'],['b','fb'],['w','fw'],['t','ft'],['s','fs']])if(s[k]!=null)$(i).value=s[k]}catch(e){}
  // a saved list from favorites.json in the repo: opening the page with ?lista=<name> adds that list to this browser's favourites
- const LISTA=new URLSearchParams(location.search).get('lista');
- if(LISTA)try{const f=await(await fetch('favorites.json',{cache:'no-cache'})).json();const l=Object.hasOwn(f,LISTA)&&Array.isArray(f[LISTA])?f[LISTA]:[];
-  for(const i of l)fav.add(String(i));if(l.length)try{localStorage.setItem('bohus-fav',JSON.stringify([...fav]))}catch(e){}}catch(e){}
+ // the name is remembered, so the host replies in svar.json also show on later visits without ?lista
+ const lp=new URLSearchParams(location.search).get('lista');let LISTA=lp;
+ try{if(lp)localStorage.setItem('bohus-lista',lp);else LISTA=localStorage.getItem('bohus-lista')}catch(e){}
+ const own=(f,k)=>Object.hasOwn(f,k)?f[k]:null;
+ if(lp)try{const l=own(await(await fetch('favorites.json',{cache:'no-cache'})).json(),lp);
+  if(Array.isArray(l)&&l.length){for(const i of l)fav.add(String(i));try{localStorage.setItem('bohus-fav',JSON.stringify([...fav]))}catch(e){}}}catch(e){}
+ if(LISTA)try{SVAR=own(await(await fetch('svar.json',{cache:'no-cache'})).json(),LISTA)?.svar||null}catch(e){}
  updFo();apply();$('load')?.remove();
  const h=location.hash.match(/^#c(\d+)$/);if(h)open(h[1]);
 })();
