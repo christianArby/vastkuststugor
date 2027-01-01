@@ -54,6 +54,9 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);min
 .sv .ml{display:block;white-space:pre-line;margin-top:2px}.sv b{display:block}.sv b::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px}
 .sv.ja,.pin.fv.ja{--c:#1f7a3d}.sv.kanske,.pin.fv.kanske{--c:#b85c00}.sv.nej,.pin.fv.nej{--c:#c62828}.pin.fv.inget{--c:#5b6b73}
 .pin.fv.ja,.pin.fv.kanske,.pin.fv.nej,.pin.fv.inget{background:var(--c)}
+.ut{margin-top:8px;cursor:auto}.ut label{display:block;font-size:13px;font-weight:600;margin-bottom:3px}
+.ut textarea{display:block;box-sizing:border-box;width:100%;min-height:76px;max-height:320px;field-sizing:content;resize:vertical;padding:8px 10px;border:1px solid #8a999f;border-radius:6px;background:#fff;color:#14232b;font:16px/1.4 Figtree,system-ui,sans-serif}
+.ut div{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;font-size:13px;min-height:44px}
 #fo[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
 .pin.fv::before{content:'♥ '}
 #map.lo .pin.fv{width:16px;height:16px;border:3px solid #14232b}
@@ -163,6 +166,16 @@ let SVAR=null; // replies from svar.json for the opened list; null = no list ope
 const ST={ja:['Ledigt – svara snart',0],kanske:['Kanske – inget svar behövs nu',1],inget:['Inget svar än',2],nej:['Hyrs inte ut',3]};
 const stOf=id=>!SVAR||!isFav(id)?null:Object.hasOwn(SVAR,id)&&ST[SVAR[id].s]?SVAR[id].s:'inget';
 const svHtml=id=>{const s=stOf(id);return s?`<div class="sv ${s}"><b>${ST[s][0]}</b>${s==='inget'?'':`<span class="ml">${esc(SVAR[id].t)}</span>`}</div>`:''};
+// own reply drafts: one localStorage key per listing, never sent anywhere
+const utGet=id=>{try{return localStorage.getItem('bohus-utkast-'+id)||''}catch(e){return ''}};
+const utHtml=(id,k)=>{if(!isFav(id))return '';const t=utGet(id);return `<div class="ut"><label for="ut-${k}-${id}">Vårt utkast</label><textarea id="ut-${k}-${id}" data-ut="${id}" rows="3" placeholder="Skriv vad vi ska svara…">${esc(t)}</textarea><div><span role="status">${t?'Sparat i den här webbläsaren':''}</span><button type="button" data-utk="${id}"${t?'':' hidden'}>Kopiera</button></div></div>`};
+const utShow=(id,t,msg,from)=>{for(const a of document.querySelectorAll(`[data-ut="${id}"]`)){if(a!==from)a.value=t;const u=a.closest('.ut');u.querySelector('span').textContent=msg;u.querySelector('button').hidden=!t}};
+document.addEventListener('input',e=>{const id=e.target.dataset?.ut;if(!id)return;const t=e.target.value;let m=t?'Sparat i den här webbläsaren':'';
+ try{t?localStorage.setItem('bohus-utkast-'+id,t):localStorage.removeItem('bohus-utkast-'+id)}catch(x){m='Kunde inte sparas – kopiera texten'}utShow(id,t,m,e.target)});
+addEventListener('storage',e=>{if(e.key?.startsWith('bohus-utkast-'))utShow(e.key.slice(13),e.newValue||'',e.newValue?'Sparat i den här webbläsaren':'')});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-utk]');if(!b)return;
+ try{await navigator.clipboard.writeText(b.closest('.ut').querySelector('textarea').value);b.textContent='Kopierat ✓'}catch(x){b.textContent='Kunde inte kopiera'}setTimeout(()=>{b.textContent='Kopiera'},2500)});
+let dn=null;document.addEventListener('pointerdown',e=>{dn=e.target},true); // a text selection that ends outside the field must not open the card
 // week status: the host's reply wins over the listing calendar as soon as there is one
 const wkOf=(r,w)=>{const s=stOf(r.id);if(s&&s!=='inget'){const i=WEEKS.map(String).indexOf(String(w));return{y:'fr',p:'pr',n:'no'}[(SVAR[r.id].v||'')[i]]||''}return isFree(r.summer?.[w])?'fr':''};
 const answered=id=>{const s=stOf(id);return !!s&&s!=='inget'};
@@ -184,7 +197,7 @@ const card=r=>`<div class="c" tabindex="0" data-id="${r.id}"><div class="ph">${h
  <div class="pr">${r.peak?kr(r.peak)+' kr':'Pris på förfrågan'} <small>/ vecka, högsäsong</small></div>
  <div class="t">${esc(r.title)}</div><div class="loc">${esc(r.type)} · ${esc(r.places.slice(0,2).join(', '))}</div>
  <div class="m">${r.beds?esc(r.bedsText)+' bäddar':''}${r.area?' · '+r.area+' m²':''}${r.rooms?' · '+r.rooms+' rum':''}</div>
- <div class="wk" title="Sommaren 2027, vecka 26–33: grönt = ledigt${answered(r.id)?' enligt uthyraren, orange = osäkert, rött = inte ledigt':''}">${WEEKS.map(w=>`<i class="${wkOf(r,w)}"></i>`).join('')}</div>${svHtml(r.id)}</div></div>`;
+ <div class="wk" title="Sommaren 2027, vecka 26–33: grönt = ledigt${answered(r.id)?' enligt uthyraren, orange = osäkert, rött = inte ledigt':''}">${WEEKS.map(w=>`<i class="${wkOf(r,w)}"></i>`).join('')}</div>${svHtml(r.id)}${utHtml(r.id,'k')}</div></div>`;
 
 function apply(){
  const p=+$('fp').value||0,b=+$('fb').value||0,w=$('fw').value,s=$('fs').value;
@@ -199,10 +212,12 @@ function apply(){
 let inView=[];
 const ABOUT='<p class="note" style="grid-column:1/-1">Västkuststugor samlar annonser från stugknuten.com och stugorvastkusten.se och länkar till originalannonsen, där du kontaktar uthyraren och bokar. Sidan är fristående från båda sajterna. Uppgifterna hämtades '+UPDATED+' och kan ha ändrats sedan dess.</p>';
 function renderList(){
+ const f=document.activeElement,ed=f?.dataset?.ut&&$('list').contains(f)?[f.id,f.selectionStart,f.selectionEnd]:null;
  const b=map.getBounds();inView=shown.filter(r=>r.lat!=null&&b.contains([r.lat,r.lng]));
  $('count').textContent=`${inView.length} boenden i kartvyn (${shown.length} matchar) · veckopris i högsäsong`;
  $('list').innerHTML=(inView.map(card).join('')+(inView.length?ABOUT:''))||(favOnly&&!fav.size?'<p class="note">Inga sparade boenden än. Tryck på hjärtat för att spara ett.</p>':'<p class="note">Inga boenden i den här delen av kartan. Zooma ut eller ändra filtren.</p>');
  $('list').scrollTop=0;
+ const a=ed&&$(ed[0]);if(a){a.focus();a.setSelectionRange(ed[1],ed[2])} // map moved while typing: keep the cursor
 }
 map.on('moveend',renderList);
 // keep the pin preview inside the map: long replies would otherwise be cut off at the edges
@@ -221,7 +236,7 @@ function open(id){
  ${n>1?'<button class="pv" aria-label="Föregående foto">‹</button><button class="nx" aria-label="Nästa foto">›</button>':''}${hb(r)}<button class="x" aria-label="Stäng">✕</button></div>
  <div class="dc"><div class="loc">${esc(r.type)} · ${esc(r.places.join(', '))} · ${r.src==='sk'?'stugknuten.com':'stugorvastkusten.se'}</div><h2>${esc(r.title)}</h2>
  <div class="big">${r.peak?kr(r.peak)+' kr':'Pris på förfrågan'}<span class="note"> per vecka i högsäsong</span></div>
- ${svHtml(r.id)}
+ ${svHtml(r.id)}${utHtml(r.id,'d')}
  <div class="facts">${r.beds?`<div>Bäddar<b>${esc(r.bedsText)}</b></div>`:''}${r.area?`<div>Boyta<b>${r.area} m²</b></div>`:''}${r.rooms?`<div>Rum<b>${r.rooms}</b></div>`:''}${r.changeDay?`<div>Bytesdag<b>${esc(r.changeDay)}</b></div>`:''}${sz}</div>
  <div><b>Lediga veckor sommaren 2027${answered(r.id)?' – enligt uthyrarens svar':''}</b></div><div class="weeks">${WEEKS.map(w=>{const v=r.summer?.[w];if(answered(r.id)){const k=wkOf(r,w);return `<span class="${k}" title="${WT[k]}">${k==='fr'?'✓ ':''}v ${w}</span>`}return `<span class="${isFree(v)?'fr':''}" title="${isFree(v)?'Ledig':v==='booked'?'Bokad':'Okänt'}">v ${w}</span>`}).join('')}</div>
   <div class="note">${answered(r.id)?'Från uthyrarens svar på er förfrågan: grönt = ledig, orange = preliminärbokad eller osäker, rött = inte ledig, grått = inget besked. ':`Grönt = markerad som ledig i uthyrarens kalender när uppgifterna hämtades (${UPDATED}); alla uthyrare håller inte kalendern uppdaterad. `}${r.approx?'Annonsen anger ingen exakt adress, så kartläget är ungefärligt (streckad nål): nära '+esc(r.geoName||r.places[0]||'orten')+'.':'Kartläget kommer från annonsens adress eller kartposition.'}</div>
@@ -237,12 +252,12 @@ function open(id){
 function close(){$('d').classList.remove('open');$('d').innerHTML='';const id=sel?.id;sel=null;history.replaceState(null,'',location.pathname+location.search);
  if(id)document.querySelector(`.c[data-id="${id}"]`)?.focus()}
 $('d').addEventListener('click',e=>{if(e.target.id==='d')close()});
-addEventListener('keydown',e=>{if(!sel)return;if(e.key==='Escape')close();
+addEventListener('keydown',e=>{if(!sel)return;if(e.key==='Escape')return close();if(e.target.dataset?.ut)return;
  const gal=$('gal');if(e.key==='ArrowRight')gal.scrollBy({left:gal.clientWidth,behavior:'smooth'});if(e.key==='ArrowLeft')gal.scrollBy({left:-gal.clientWidth,behavior:'smooth'})});
 
 const L_=$('list');
-L_.addEventListener('click',e=>{const c=e.target.closest('.c');if(c)open(c.dataset.id)});
-L_.addEventListener('keydown',e=>{const c=e.target.closest('.c');if(c&&!e.target.closest('[data-fav]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(c.dataset.id)}});
+L_.addEventListener('click',e=>{if(e.target.closest('.ut')||dn?.closest?.('.ut'))return;const c=e.target.closest('.c');if(c)open(c.dataset.id)});
+L_.addEventListener('keydown',e=>{const c=e.target.closest('.c');if(c&&!e.target.closest('[data-fav],.ut')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(c.dataset.id)}});
 L_.addEventListener('mouseover',e=>{const c=e.target.closest('.c');if(c)hi(c.dataset.id,true)});
 L_.addEventListener('mouseout',e=>{const c=e.target.closest('.c');if(c)hi(c.dataset.id,false)});
 for(const i of['fp','fb','ft','fw','fs'])$(i).addEventListener('change',apply);
